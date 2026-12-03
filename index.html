@@ -299,6 +299,21 @@
   .count-label { font-size: 12px; color: var(--muted); }
 
   /* 云同步 */
+  .cloud-banner {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 10px 12px; margin-bottom: 12px; font-size: 12px;
+    color: var(--text-2); background: rgba(74,158,255,0.10);
+    border: 1px solid rgba(74,158,255,0.35); border-radius: 12px; line-height: 1.6;
+  }
+  .cloud-banner span { flex: 1; min-width: 140px; }
+  .cloud-banner button {
+    padding: 6px 12px; font-size: 12px; font-weight: 700; color: #001428;
+    background: var(--accent); border: none; border-radius: 8px;
+    cursor: pointer; font-family: inherit; flex-shrink: 0;
+  }
+  .cloud-banner .cloud-banner-x {
+    background: transparent; color: var(--muted); font-size: 16px; padding: 0 2px; font-weight: 400;
+  }
   .cloud-note { font-size: 12px; color: var(--muted); line-height: 1.75; margin-bottom: 12px; }
   .cloud-note b { color: var(--text-2); word-break: break-all; }
   .link-btn {
@@ -539,7 +554,7 @@
   <div class="topbar">
     <div>
       <h1>✨ 极巨大冒险<span>计数器</span></h1>
-      <div class="topbar-sub">剑/盾 · 冠之雪原 · 下一次肯定中 【矿工钻石图】</div>
+      <div class="topbar-sub">剑/盾 · 冠之雪原 · 再刷不到闪我就扎聋我的眼睛</div>
     </div>
     <button class="icon-btn" id="themeBtn" title="切换主题">🌙</button>
   </div>
@@ -553,6 +568,12 @@
 
   <!-- ============ 计数器 ============ -->
   <div class="page active" id="page-counter">
+
+    <div class="cloud-banner" id="cloudBanner" hidden>
+      <span>还没登录云端？注册一下，换手机 / 清缓存都不丢档。</span>
+      <button id="cloudBannerGo">去注册</button>
+      <button class="cloud-banner-x" id="cloudBannerClose" aria-label="关闭">×</button>
+    </div>
 
     <div class="card target-card">
       <div class="target-current" id="targetCurrent">
@@ -735,7 +756,7 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="cloudCard">
       <div class="section-title">云同步 <span class="count-label" id="cloudState">未配置</span></div>
       <div id="cloudBody"></div>
     </div>
@@ -2646,11 +2667,21 @@
   const SESSION_KEY = 'dynamax_sb_session';
   let cloudTimer = null;
 
+  /* 站长的默认项目：填在这里，别人打开就能直接注册登录 */
+  const DEFAULT_SB = {
+    url: 'https://dgvsggjalywrnanwxyuk.supabase.co',
+    key: 'sb_publishable_HasCHRoOdkA-XQu1U2fX8g_XkGlUrnQ'
+  };
+
   function sbCfg() {
     try {
       const c = JSON.parse(localStorage.getItem(CFG_KEY) || 'null');
-      if (!c || !c.url || !c.key) return null;
-      return { url: c.url.replace(/\/+$/, ''), key: c.key };
+      let src = (c && c.url && c.key) ? c : null;
+      let builtin = false;
+      if (!src && DEFAULT_SB.url && DEFAULT_SB.key) { src = DEFAULT_SB; builtin = true; }
+      if (!src) return null;
+      const u = new URL(String(src.url).trim());
+      return { url: u.origin, key: String(src.key).trim(), builtin: builtin };
     } catch (e) { return null; }
   }
 
@@ -2693,11 +2724,16 @@
   async function sbAuth(path, body) {
     const cfg = sbCfg();
     if (!cfg) throw new Error('还没有填写 Supabase 配置');
-    const r = await fetch(cfg.url + '/auth/v1/' + path, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', apikey: cfg.key },
-      body: JSON.stringify(body)
-    });
+    let r;
+    try {
+      r = await fetch(cfg.url + '/auth/v1/' + path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: cfg.key },
+        body: JSON.stringify(body)
+      });
+    } catch (e) {
+      throw new Error('连不上 ' + cfg.url + '，域名解析失败（URL 抄错/少字符？点「改配置」重新粘贴）');
+    }
     const txt = await r.text();
     let data = null;
     try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }
@@ -2708,11 +2744,25 @@
     return data;
   }
 
+  /* 从 access_token 里解出 sub（= auth.uid()），避免会话里 user_id 为空/不一致 */
+  function jwtSub(tok) {
+    try {
+      let p = String(tok).split('.')[1] || '';
+      p = p.replace(/-/g, '+').replace(/_/g, '/');
+      while (p.length % 4) p += '=';
+      return JSON.parse(atob(p)).sub || '';
+    } catch (e) { return ''; }
+  }
+
+  /* 返回 { ok, status, msg } */
   async function sbPush() {
     const cfg = sbCfg(), s = sbSession();
-    if (!cfg || !s) return false;
+    if (!cfg || !s) return { ok: false, status: 0, msg: '未配置或未登录' };
     const tok = await sbToken();
-    if (!tok) return false;
+    if (!tok) return { ok: false, status: 401, msg: '登录状态已过期，请退出后重新登录' };
+    const uid = jwtSub(tok) || s.user_id;
+    if (!uid) return { ok: false, status: 401, msg: '会话里没有 user_id，请退出后重新登录' };
+    if (uid !== s.user_id) { s.user_id = uid; localStorage.setItem(SESSION_KEY, JSON.stringify(s)); }
     try {
       const r = await fetch(cfg.url + '/rest/v1/saves?on_conflict=user_id', {
         method: 'POST',
@@ -2722,12 +2772,29 @@
           Authorization: 'Bearer ' + tok,
           Prefer: 'resolution=merge-duplicates,return=minimal'
         },
-        body: JSON.stringify([{ user_id: s.user_id, data: state, updated_at: new Date().toISOString() }])
+        body: JSON.stringify([{ user_id: uid, data: state, updated_at: new Date().toISOString() }])
       });
-      if (!r.ok) return false;
+      if (!r.ok) {
+        const txt = await r.text();
+        console.error('[cloud] push failed', r.status, txt, 'uid=', uid);
+        return { ok: false, status: r.status, msg: (txt || '').slice(0, 200) };
+      }
       localStorage.setItem('dynamax_sync_at', String(Date.now()));
-      return true;
-    } catch (e) { return false; }
+      return { ok: true, status: r.status };
+    } catch (e) {
+      console.error('[cloud] push error', e);
+      return { ok: false, status: 0, msg: e.message || '网络错误' };
+    }
+  }
+
+  function sbErrHints(status, msg) {
+    const m = String(msg || '');
+    if (status === 401) return 'key 不对或登录过期';
+    if (status === 403) return 'RLS 拦下了：检查 saves 表的 policy 是否按 auth.uid() 建立';
+    if (status === 404 || m.indexOf('does not exist') >= 0 || m.indexOf('42P01') >= 0) return '表不存在：先跑建表 SQL';
+    if (status === 409) return '主键冲突';
+    if (status === 0) return '网络/DNS 问题';
+    return m.slice(0, 120);
   }
 
   /* 返回：row=有存档 / null=没有 / undefined=连接失败 */
@@ -2751,18 +2818,29 @@
     if (!sbSession()) return;
     clearTimeout(cloudTimer);
     cloudTimer = setTimeout(function () {
-      sbPush().then(function (ok) {
-        if (ok) {
-          const el = $('cloudState');
+      sbPush().then(function (res) {
+        const el = $('cloudState');
+        if (res && res.ok) {
           if (el) el.textContent = '已同步 ' + formatShort(Date.now());
+        } else if (el) {
+          el.textContent = '同步失败';
         }
       });
     }, 2500);
   }
 
+  function maybeShowCloudBanner() {
+    const el = $('cloudBanner');
+    if (!el) return;
+    const show = !!sbCfg() && !sbSession() &&
+      localStorage.getItem('dynamax_cloud_banner_off') !== '1';
+    el.hidden = !show;
+  }
+
   function renderCloud() {
     const body = $('cloudBody'), badge = $('cloudState');
     if (!body) return;
+    maybeShowCloudBanner();
     const cfg = sbCfg(), s = sbSession();
 
     if (!cfg) {
@@ -2789,7 +2867,9 @@
     if (!s) {
       badge.textContent = '未登录';
       body.innerHTML =
-        '<div class="cloud-note">用邮箱注册 / 登录，进度会存到云端，换设备登录就能继续。' +
+        '<div class="cloud-note">当前项目：<b>' + esc(cfg.url) + '</b>' +
+          (cfg.builtin ? '<span class="tag" style="margin-left:6px">内置</span>' : '') +
+          '<br>用邮箱注册 / 登录，进度会存到云端，换设备登录就能继续。' +
           '<button class="link-btn" id="sbReset">改配置</button></div>' +
         '<div class="form-group"><label class="form-label">邮箱</label>' +
           '<input class="form-input" id="sbEmail" type="email" placeholder="you@example.com" autocomplete="username"></div>' +
@@ -2840,9 +2920,9 @@
         '<button class="danger" id="sbLogout">退出登录</button></div>';
     $('sbPushBtn').addEventListener('click', async function () {
       toast('正在上传…');
-      const ok = await sbPush();
-      if (ok) { renderCloud(); save(); toast('已上传到云端'); }
-      else toast('上传失败，检查网络或数据库权限');
+      const res = await sbPush();
+      if (res.ok) { renderCloud(); save(); toast('已上传到云端'); }
+      else toast('上传失败（' + res.status + '）：' + sbErrHints(res.status, res.msg));
     });
     $('sbPullBtn').addEventListener('click', async function () {
       const row = await sbPull();
@@ -2874,12 +2954,13 @@
         applyState(row.data);
         toast('已载入云端存档');
       } else {
-        await sbPush();
-        toast('已用本地覆盖云端');
+        const res = await sbPush();
+        toast(res.ok ? '已用本地覆盖云端' : '登录成功，但上传失败（' + res.status + '）：' + sbErrHints(res.status, res.msg));
       }
     } else {
-      await sbPush();
-      toast('登录成功，本地存档已上传');
+      const res = await sbPush();
+      toast(res.ok ? '登录成功，本地存档已上传'
+        : '登录成功，但上传失败（' + res.status + '）：' + sbErrHints(res.status, res.msg));
     }
     renderCloud();
   }
@@ -2905,6 +2986,17 @@
       const open = advToggle.getAttribute('aria-expanded') === 'true';
       advToggle.setAttribute('aria-expanded', open ? 'false' : 'true');
       $('adviceBody').hidden = open;
+    });
+
+    // 未登录引导条
+    $('cloudBannerGo').addEventListener('click', function () {
+      switchTab('settings');
+      const card = $('cloudCard');
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    $('cloudBannerClose').addEventListener('click', function () {
+      localStorage.setItem('dynamax_cloud_banner_off', '1');
+      maybeShowCloudBanner();
     });
 
     // 计数按钮：点击 + 长按
