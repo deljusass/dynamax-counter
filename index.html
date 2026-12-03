@@ -76,7 +76,7 @@
     border-radius: 14px; padding: 6px; margin-bottom: 16px;
   }
   .tab {
-    flex: 1; padding: 10px 2px; font-size: 13px; font-weight: 600; color: var(--muted);
+    flex: 1; padding: 10px 1px; font-size: 12.5px; font-weight: 600; color: var(--muted);
     background: transparent; border: none; border-radius: 10px; cursor: pointer;
     transition: all 0.2s; font-family: inherit; white-space: nowrap;
   }
@@ -298,13 +298,102 @@
 
   .count-label { font-size: 12px; color: var(--muted); }
 
-  /* 云同步 */
-  .cloud-banner {
+  /* 撤销条 */
+  .undo-bar {
+    position: fixed; left: 50%; transform: translateX(-50%) translateY(12px);
+    bottom: 84px; z-index: 450; display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px 10px 16px; border-radius: 12px; font-size: 13px;
+    background: var(--card-3); border: 1px solid var(--border); color: var(--text);
+    box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: all 0.22s ease;
+    max-width: 90vw;
+  }
+  .undo-bar.show { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+  .undo-bar button {
+    padding: 6px 12px; font-size: 12px; font-weight: 700; color: #001428;
+    background: var(--accent); border: none; border-radius: 8px; cursor: pointer; font-family: inherit;
+  }
+
+  /* 小游戏 */
+  .game-overlay {
+    position: fixed; inset: 0; z-index: 500; display: none;
+    background: rgba(0,0,0,0.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    align-items: center; justify-content: center; padding: 16px;
+  }
+  .game-overlay.show { display: flex; animation: fadeIn 0.2s ease; }
+  .game-panel {
+    background: var(--card); border: 1px solid var(--border); border-radius: 20px;
+    width: 100%; max-width: 560px; max-height: 92vh; display: flex; flex-direction: column;
+    overflow: hidden; box-shadow: var(--shadow);
+  }
+  .game-head {
+    display: flex; align-items: center; gap: 10px; padding: 14px 16px;
+    border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .game-title { font-size: 15px; font-weight: 700; flex: 1; }
+  .game-score { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .game-body { padding: 16px; overflow-y: auto; }
+  .game-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .game-tile {
+    position: relative; background: var(--card-2); border: 2px solid transparent;
+    border-radius: 14px; padding: 8px; cursor: pointer; aspect-ratio: 1 / 1;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+    transition: border-color 0.15s, transform 0.1s;
+  }
+  .game-tile:active { transform: scale(0.97); }
+  .game-tile img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+  .game-tile.right { border-color: var(--green); box-shadow: 0 0 0 3px rgba(76,175,80,0.25); }
+  .game-tile.wrong { border-color: var(--red); animation: shake 0.3s; }
+  .game-tile-name {
+    position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 6px;
+    font-size: 10px; color: #eef0f6; background: rgba(0, 0, 0, 0.55);
+    opacity: 0; transition: opacity 0.2s; text-align: center;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .game-tile.reveal .game-tile-name { opacity: 1; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); }
+  }
+  .game-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .game-opt {
+    padding: 16px 10px; font-size: 15px; font-weight: 700; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--card-2); color: var(--text);
+    cursor: pointer; font-family: inherit; transition: all 0.15s;
+  }
+  .game-opt:active { transform: scale(0.97); }
+  .game-opt.right { border-color: var(--green); color: var(--green); }
+  .game-opt.wrong { border-color: var(--red); color: #ff8a80; }
+  .game-ask { text-align: center; margin-bottom: 14px; }
+  .game-ask img { height: 110px; object-fit: contain; }
+  .game-ask .nm { font-size: 15px; font-weight: 700; margin-top: 6px; }
+  .game-ask .qt { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .game-result { text-align: center; padding: 12px 0 4px; }
+  .game-result .big { font-size: 34px; font-weight: 800; color: var(--gold); }
+  .game-result .sub { font-size: 13px; color: var(--muted); margin-top: 8px; line-height: 1.8; }
+  .game-hint { font-size: 12px; color: var(--muted); text-align: center; margin-top: 12px; line-height: 1.7; }
+  .game-timer { height: 3px; background: var(--card-3); flex-shrink: 0; overflow: hidden; }
+  .game-timer > div {
+    height: 100%; width: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  }
+  .game-entry { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+  .game-entry + .game-entry { border-top: 1px solid var(--border); }
+  .game-entry-main { flex: 1; min-width: 0; }
+  .game-entry-name { font-size: 14px; font-weight: 700; }
+  .game-entry-desc { font-size: 11px; color: var(--muted); line-height: 1.6; margin-top: 3px; }
+  .game-entry-btn {
+    padding: 9px 16px; font-size: 13px; font-weight: 700; color: #001428;
+    background: var(--accent); border: none; border-radius: 10px;
+    cursor: pointer; font-family: inherit; flex-shrink: 0;
+  }
+  .game-entry-btn:active { transform: scale(0.96); }
+
+  /* 云同步 */  .cloud-banner {
     display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
     padding: 10px 12px; margin-bottom: 12px; font-size: 12px;
     color: var(--text-2); background: rgba(74,158,255,0.10);
     border: 1px solid rgba(74,158,255,0.35); border-radius: 12px; line-height: 1.6;
   }
+  .cloud-banner[hidden] { display: none; }
   .cloud-banner span { flex: 1; min-width: 140px; }
   .cloud-banner button {
     padding: 6px 12px; font-size: 12px; font-weight: 700; color: #001428;
@@ -332,6 +421,11 @@
   .ach-item.got .ach-name { color: var(--gold); }
   .ach-desc { font-size: 11px; color: var(--muted); margin-top: 1px; }
   .ach-date { font-size: 10px; color: var(--muted); flex-shrink: 0; font-variant-numeric: tabular-nums; }
+  .ach-item.tier-gold.got .ach-name { color: #ffcf4d; }
+  .ach-item.tier-silver.got .ach-name { color: #cfd8e3; }
+  .ach-item.tier-bronze.got .ach-name { color: #d9955f; }
+  .ach-item.tier-diamond.got .ach-name { color: #8fe9ff; text-shadow: 0 0 12px rgba(143, 233, 255, 0.45); }
+  .ach-item.tier-diamond.got { background: linear-gradient(90deg, rgba(143,233,255,0.08), transparent); border-radius: 8px; }
 
   /* ===== 提示 ===== */
   .hint {
@@ -563,6 +657,7 @@
     <button class="tab active" data-tab="counter">计数器</button>
     <button class="tab" data-tab="caught">已获取<span class="badge" id="caughtBadge" style="display:none">0</span></button>
     <button class="tab" data-tab="stats">统计</button>
+    <button class="tab" data-tab="game">小游戏</button>
     <button class="tab" data-tab="settings">设置</button>
   </nav>
 
@@ -715,6 +810,40 @@
     </div>
   </div>
 
+  <!-- ============ 小游戏 ============ -->
+  <div class="page" id="page-game">
+    <div class="card">
+      <div class="section-title">小游戏 <span class="count-label" id="gameBest"></span></div>
+      <div class="game-entry" id="gameEntryA">
+        <div class="game-entry-main">
+          <div class="game-entry-name">🔍 找闪光</div>
+          <div class="game-entry-desc">4 只<b>不同</b>的宝可梦，只有 1 只是官方闪光，其余是改色生成的假闪。每题 10 秒。</div>
+        </div>
+        <button class="game-entry-btn" id="gameABtn">开始</button>
+      </div>
+      <div class="game-entry" id="gameEntryC">
+        <div class="game-entry-main">
+          <div class="game-entry-name">🎯 属性问答</div>
+          <div class="game-entry-desc">8 题，四选一：哪个属性打它效果绝佳。每题 10 秒。</div>
+        </div>
+        <button class="game-entry-btn" id="gameCBtn">开始</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">战绩</div>
+      <div class="stats-grid">
+        <div class="stat-box"><div class="val" id="gmABest">0</div><div class="lbl">找闪光最高分</div></div>
+        <div class="stat-box"><div class="val" id="gmAStreak">0</div><div class="lbl">最长连对</div></div>
+        <div class="stat-box"><div class="val" id="gmCBest">0</div><div class="lbl">问答累计答对</div></div>
+        <div class="stat-box"><div class="val" id="gmPlays">0</div><div class="lbl">总局数</div></div>
+      </div>
+      <div class="hint" style="margin-top:14px; text-align:left; line-height:1.75;">
+        找闪光的假闪是用<b>色相旋转</b>生成的：会先算出普通配色和官方闪光的主色调，再把假闪定在「离两者都不太远、又明显不同」的色相上 —— 也就是说它们看起来都像"可能是闪光"的配色。
+      </div>
+    </div>
+  </div>
+
   <!-- ============ 设置 ============ -->
   <div class="page" id="page-settings">
     <div class="card">
@@ -771,6 +900,24 @@
 
 <!-- Toast -->
 <div class="toast" id="toast"></div>
+<!-- 撤销条 -->
+<div class="undo-bar" id="undoBar">
+  <span id="undoText"></span>
+  <button id="undoBtn">撤销</button>
+</div>
+
+<!-- 小游戏 -->
+<div class="game-overlay" id="gameOverlay">
+  <div class="game-panel">
+    <div class="game-head">
+      <span class="game-title" id="gameTitle">找闪光</span>
+      <span class="game-score" id="gameScore"></span>
+      <button class="modal-close" id="gameClose">✕</button>
+    </div>
+    <div class="game-timer"><div id="gameTimeBar"></div></div>
+    <div class="game-body" id="gameBody"></div>
+  </div>
+</div>
 <!-- 庆祝 -->
 <div class="celebrate" id="celebrate">✨ 出闪了！✨</div>
 
@@ -1512,6 +1659,7 @@
       counts: {},
       caught: [],
       ach: {},
+      game: { plays: 0, aBest: 0, aMaxStreak: 0, aPerfect: false, cCorrect: 0, cPerfect: false },
       daily: { date: '', rounds: 0 },
       settings: { sound: false, vibrate: true, milestone: true, shiny: false }
     };
@@ -1643,6 +1791,16 @@
     }
     if (d.ach && typeof d.ach === 'object') {
       s.ach = d.ach;
+    }
+    if (d.game && typeof d.game === 'object') {
+      s.game = {
+        plays: Number(d.game.plays) || 0,
+        aBest: Number(d.game.aBest) || 0,
+        aMaxStreak: Number(d.game.aMaxStreak) || 0,
+        aPerfect: !!d.game.aPerfect,
+        cCorrect: Number(d.game.cCorrect) || 0,
+        cPerfect: !!d.game.cPerfect
+      };
     }
     return s;
   }
@@ -2022,17 +2180,25 @@
      成就
      ============================================================ */
   const ACHIEVEMENTS = [
-    { id: 'first',      name: '起跑线',   desc: '完成第一轮冒险',        test: function (s) { return s.maxCount >= 1; } },
-    { id: 'r100',       name: '百轮不倦', desc: '单个目标刷满 100 轮',   test: function (s) { return s.maxCount >= 100; } },
-    { id: 'r500',       name: '五百轮',   desc: '单个目标刷满 500 轮',   test: function (s) { return s.maxCount >= 500; } },
-    { id: 'r1000',      name: '四位数',   desc: '单个目标刷满 1000 轮',  test: function (s) { return s.maxCount >= 1000; } },
-    { id: 'firstcatch', name: '开门红',   desc: '记录第一只闪光',        test: function (s) { return s.total >= 1; } },
-    { id: 'c5',         name: '小有收获', desc: '已获取 5 只',           test: function (s) { return s.total >= 5; } },
-    { id: 'c10',        name: '十全十美', desc: '已获取 10 只',          test: function (s) { return s.total >= 10; } },
-    { id: 'c20',        name: '收集癖',   desc: '已获取 20 只',          test: function (s) { return s.total >= 20; } },
-    { id: 'hard',       name: '啃硬骨头', desc: '拿到一只 5★ 目标',      test: function (s) { return s.hard >= 1; } },
-    { id: 'hard3',      name: '三连硬',   desc: '拿到 3 只 5★ 目标',     test: function (s) { return s.hard >= 3; } },
-    { id: 'daily50',    name: '今日肝帝', desc: '一天刷满 50 轮',        test: function (s) { return s.today >= 50; } }
+    { id: 'first',      name: '起跑线',     desc: '完成第一轮冒险',            test: function (s) { return s.maxCount >= 1; } },
+    { id: 'r100',       name: '百轮不倦',   desc: '单个目标刷满 100 轮',       test: function (s) { return s.maxCount >= 100; } },
+    { id: 'r500',       name: '五百轮',     desc: '单个目标刷满 500 轮',       test: function (s) { return s.maxCount >= 500; } },
+    { id: 'r1000',      name: '四位数',     desc: '单个目标刷满 1000 轮',      test: function (s) { return s.maxCount >= 1000; } },
+    { id: 'firstcatch', name: '开门红',     desc: '记录第一只闪光',            test: function (s) { return s.total >= 1; } },
+    { id: 'lucky10',    name: '欧气爆破',   desc: '10 轮以内就出了闪光',       tier: 'gold',    test: function (s) { return s.fastest <= 10; } },
+    { id: 'chief',      name: '回家吧酋长', desc: '同一只刷满 300 轮还没出闪', tier: 'bronze',  test: function (s) { return s.dry >= 300; } },
+    { id: 'c5',         name: '小有收获',   desc: '已获取 5 只',               test: function (s) { return s.total >= 5; } },
+    { id: 'c10',        name: '十全十美',   desc: '已获取 10 只',              test: function (s) { return s.total >= 10; } },
+    { id: 'c20',        name: '收集癖',     desc: '已获取 20 只',              test: function (s) { return s.total >= 20; } },
+    { id: 'hard',       name: '啃硬骨头',   desc: '拿到一只 5★ 目标',          test: function (s) { return s.hard >= 1; } },
+    { id: 'hard3',      name: '三连硬',     desc: '拿到 3 只 5★ 目标',         test: function (s) { return s.hard >= 3; } },
+    { id: 'daily50',    name: '今日肝帝',   desc: '一天刷满 50 轮',            test: function (s) { return s.today >= 50; } },
+    { id: 'allshiny',   name: '闪神',       desc: '集齐全部 47 只闪光神兽',    tier: 'diamond', test: function (s) { return s.unique >= TARGETS.length; } },
+    { id: 'g_first',    name: '手痒了',     desc: '玩过一次小游戏',            test: function (s) { return s.plays >= 1; } },
+    { id: 'g_streak',   name: '火眼金睛',   desc: '找闪光连对 5 次',           tier: 'gold',    test: function (s) { return s.aStreak >= 5; } },
+    { id: 'g_perfect',  name: '一眼真',     desc: '找闪光一局 8/8 全对',       tier: 'diamond', test: function (s) { return !!s.aPerfect; } },
+    { id: 'g_quiz10',   name: '相性博士',   desc: '属性问答累计答对 10 题',    test: function (s) { return s.cCorrect >= 10; } },
+    { id: 'g_quizall',  name: '属性大师',   desc: '属性问答一局全对',          tier: 'gold',    test: function (s) { return !!s.cPerfect; } }
   ];
 
   function achStats() {
@@ -2041,16 +2207,46 @@
       const c = state.counts[k].count || 0;
       if (c > maxCount) maxCount = c;
     });
-    let hard = 0;
-    state.caught.forEach(function (c) {
+
+    const hard = state.caught.filter(function (c) {
       const p = findTarget(c.id);
-      if (p && p.d >= 5) hard++;
+      return p && p.d >= 5;
+    }).length;
+
+    // 最快出闪（轮次最少的获取记录）
+    let fastest = Infinity;
+    state.caught.forEach(function (c) {
+      const r = Number(c.rounds) || 0;
+      if (r > 0 && r < fastest) fastest = r;
     });
+
+    // 酋长进度：刷了很多轮、但还没出闪的那只
+    const caughtIds = {};
+    state.caught.forEach(function (c) { caughtIds[c.id] = true; });
+    let dry = 0;
+    Object.keys(state.counts).forEach(function (k) {
+      const id = Number(k);
+      const c = state.counts[k].count || 0;
+      if (!caughtIds[id] && c > dry) dry = c;
+    });
+
+    // 已收齐多少种（去重）
+    const uniq = {};
+    state.caught.forEach(function (c) { uniq[c.id] = true; });
+
     return {
       maxCount: maxCount,
       total: state.caught.length,
       hard: hard,
-      today: (state.daily && state.daily.date === todayKey()) ? state.daily.rounds : 0
+      fastest: fastest,
+      dry: dry,
+      unique: Object.keys(uniq).length,
+      today: (state.daily && state.daily.date === todayKey()) ? state.daily.rounds : 0,
+      plays: (state.game && state.game.plays) || 0,
+      aStreak: (state.game && state.game.aMaxStreak) || 0,
+      aPerfect: !!(state.game && state.game.aPerfect),
+      cCorrect: (state.game && state.game.cCorrect) || 0,
+      cPerfect: !!(state.game && state.game.cPerfect)
     };
   }
 
@@ -2159,12 +2355,18 @@
 
     // 成就
     const got = state.ach || {};
+    const gm = state.game || {};
+    if ($('gameBest')) {
+      $('gameBest').textContent = gm.aBest ? '找闪光最高 ' + gm.aBest + ' 分' : '';
+    }
     const gotCount = ACHIEVEMENTS.filter(function (a) { return !!got[a.id]; }).length;
+    const T_ICON = { bronze: '🥉', silver: '🥈', gold: '🥇', diamond: '💎' };
     $('achCount').textContent = gotCount + ' / ' + ACHIEVEMENTS.length;
     $('achList').innerHTML = ACHIEVEMENTS.map(function (a) {
       const on = !!got[a.id];
-      return '<div class="ach-item' + (on ? ' got' : '') + '">' +
-        '<span class="ach-icon">' + (on ? '🏆' : '🔒') + '</span>' +
+      const tier = a.tier ? ' tier-' + a.tier : '';
+      return '<div class="ach-item' + (on ? ' got' : '') + tier + '">' +
+        '<span class="ach-icon">' + (on ? (T_ICON[a.tier] || '🏆') : '🔒') + '</span>' +
         '<div class="ach-info">' +
           '<div class="ach-name">' + a.name + '</div>' +
           '<div class="ach-desc">' + a.desc + '</div>' +
@@ -2590,9 +2792,11 @@
     $('page-counter').classList.toggle('active', name === 'counter');
     $('page-caught').classList.toggle('active', name === 'caught');
     $('page-stats').classList.toggle('active', name === 'stats');
+    $('page-game').classList.toggle('active', name === 'game');
     $('page-settings').classList.toggle('active', name === 'settings');
     if (name === 'caught') renderCaught();
     if (name === 'stats') renderStats();
+    if (name === 'game') renderGameStats();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -2966,6 +3170,371 @@
   }
 
   /* ============================================================
+     小游戏
+     ============================================================ */
+  const ROUNDS_A = 8, ROUNDS_C = 8;
+  const G = { mode: '', round: 0, score: 0, streak: 0, correct: 0, lock: false };
+
+  function rnd(n) { return Math.floor(Math.random() * n); }
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = rnd(i + 1); const t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function loadImg(url) {
+    return new Promise(function (resolve) {
+      const im = new Image();
+      im.crossOrigin = 'anonymous';
+      im.onload = function () { resolve(im); };
+      im.onerror = function () { resolve(null); };
+      im.src = url;
+    });
+  }
+
+  /* 取图片平均色相（0-360），失败返回 -1 */
+  function avgHue(img) {
+    try {
+      const c = document.createElement('canvas');
+      c.width = c.height = 24;
+      const x = c.getContext('2d');
+      x.drawImage(img, 0, 0, 24, 24);
+      const d = x.getImageData(0, 0, 24, 24).data;
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 200) continue;
+        r += d[i]; g += d[i + 1]; b += d[i + 2]; n++;
+      }
+      if (!n) return -1;
+      r /= n; g /= n; b /= n;
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      if (mx === mn) return -1;
+      let h;
+      if (mx === r) h = ((g - b) / (mx - mn)) % 6;
+      else if (mx === g) h = (b - r) / (mx - mn) + 2;
+      else h = (r - g) / (mx - mn) + 4;
+      h *= 60;
+      if (h < 0) h += 360;
+      return h;
+    } catch (e) { return -1; }
+  }
+
+  function hueDist(a, b) { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); }
+
+  /* 选 3 个「假闪」色相：避开真闪光的主色，也避开原色 */
+  function fakeHues(nHue, sHue) {
+    const cands = [20, 60, 100, 140, 180, 220, 260, 310];
+    let ok = cands.filter(function (h) {
+      return (sHue < 0 || hueDist(h, sHue) > 45) && (nHue < 0 || hueDist(h, nHue) > 45);
+    });
+    if (ok.length < 3) ok = cands.filter(function (h) { return sHue < 0 || hueDist(h, sHue) > 25; });
+    if (ok.length < 3) ok = cands.slice();
+    return shuffle(ok).slice(0, 3);
+  }
+
+  function openGame(mode) {
+    G.mode = mode; G.round = 0; G.score = 0; G.streak = 0; G.correct = 0; G.lock = false;
+    if (!state.game) state.game = { plays: 0, aBest: 0, aMaxStreak: 0, aPerfect: false, cCorrect: 0, cPerfect: false };
+    if (mode === 'a') Object.keys(usedA).forEach(function (k) { delete usedA[k]; });
+    state.game.plays = (state.game.plays || 0) + 1;
+    save();
+    checkAchievements();
+    $('gameOverlay').classList.add('show');
+    $('gameTitle').textContent = mode === 'a' ? '🔍 找闪光' : '🎯 属性问答';
+    updateGameScore();
+    if (mode === 'a') nextA(); else nextC();
+  }
+
+  function closeGame() {
+    stopCountdown();
+    $('gameOverlay').classList.remove('show');
+    G.mode = '';
+  }
+
+  /* 每题倒计时 */
+  let qTimer = null;
+  const Q_SEC = 10;
+
+  function startCountdown(sec, onEnd) {
+    stopCountdown();
+    const bar = $('gameTimeBar');
+    if (bar) {
+      bar.style.transition = 'none';
+      bar.style.width = '100%';
+      void bar.offsetWidth;
+      bar.style.transition = 'width ' + sec + 's linear';
+      bar.style.width = '0%';
+    }
+    qTimer = setTimeout(function () { qTimer = null; onEnd(); }, sec * 1000);
+  }
+
+  function stopCountdown() {
+    if (qTimer) { clearTimeout(qTimer); qTimer = null; }
+    const bar = $('gameTimeBar');
+    if (bar) { bar.style.transition = 'none'; bar.style.width = '100%'; }
+  }
+
+  function updateGameScore() {
+    const el = $('gameScore');
+    if (!el) return;
+    if (G.mode === 'a') {
+      el.textContent = '第 ' + Math.min(G.round + 1, ROUNDS_A) + '/' + ROUNDS_A + ' 题 · ' + G.score + ' 分';
+    } else if (G.mode === 'c') {
+      el.textContent = '第 ' + Math.min(G.round + 1, ROUNDS_C) + '/' + ROUNDS_C + ' 题 · 答对 ' + G.correct;
+    } else {
+      el.textContent = '';
+    }
+  }
+
+  /* ---------- 找闪光 ---------- */
+  /* 出题池：47 只神兽 + 253 只可租用，按图鉴号去重 */
+  let GAME_POOL = null;
+  function gamePool() {
+    if (GAME_POOL) return GAME_POOL;
+    const seen = {}, out = [];
+    TARGETS.concat(RENTALS).forEach(function (p) {
+      if (!p || !p.id || seen[p.id]) return;
+      seen[p.id] = 1;
+      out.push({ id: p.id, cn: p.cn });
+    });
+    GAME_POOL = out;
+    return out;
+  }
+
+  const usedA = {};
+
+  /* 给某只宝可梦生成一个「假闪」滤镜：以真闪的色相为基准小幅偏色 */
+  function fakeStyleFor(nHue, sHue) {
+    const offs = shuffle([22, 30, 40, -22, -30, -40]);
+    const base = sHue >= 0 ? sHue : (nHue >= 0 ? nHue : rnd(360));
+    for (let i = 0; i < offs.length; i++) {
+      const t = ((base + offs[i]) % 360 + 360) % 360;
+      if (sHue >= 0 && hueDist(t, sHue) < 18) continue;
+      if (nHue >= 0 && hueDist(t, nHue) < 12) continue;
+      const deg = nHue >= 0 ? Math.round(t - nHue) : Math.round(offs[i]);
+      return 'hue-rotate(' + deg + 'deg) saturate(1.08) brightness(1.02)';
+    }
+    return 'hue-rotate(25deg) saturate(1.08)';
+  }
+
+  async function nextA() {
+    if (G.round >= ROUNDS_A) { endA(); return; }
+    updateGameScore();
+    $('gameBody').innerHTML = '<div class="game-hint">加载中…</div>';
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const pool = shuffle(gamePool().slice());
+      const picked = [];
+      for (let i = 0; i < pool.length && picked.length < 4; i++) {
+        if (!usedA[pool[i].id]) picked.push(pool[i]);
+      }
+      if (picked.length < 4) {                     // 池子刷完了就重置
+        Object.keys(usedA).forEach(function (k) { delete usedA[k]; });
+        continue;
+      }
+
+      const imgs = await Promise.all(picked.map(function (c) {
+        return Promise.all([loadImg(iconUrl(c.id)), loadImg(shinyUrl(c.id))]);
+      }));
+      let bad = false;
+      imgs.forEach(function (x) { if (!x[0] || !x[1]) bad = true; });
+      if (bad) continue;
+
+      const realIdx = rnd(4);
+      const tiles = picked.map(function (c, i) {
+        if (i === realIdx) {
+          return { p: c, src: shinyUrl(c.id), filter: '', real: true };
+        }
+        return {
+          p: c,
+          src: iconUrl(c.id),
+          filter: fakeStyleFor(avgHue(imgs[i][0]), avgHue(imgs[i][1])),
+          real: false
+        };
+      });
+      picked.forEach(function (c) { usedA[c.id] = 1; });
+      shuffle(tiles);
+      renderA(tiles);
+      return;
+    }
+    $('gameBody').innerHTML = '<div class="game-hint">立绘加载失败，检查网络后重开一局</div>';
+  }
+
+  function renderA(tiles) {
+    const body = $('gameBody');
+    body.innerHTML =
+      '<div class="game-grid">' + tiles.map(function (t, i) {
+        return '<button class="game-tile" data-i="' + i + '">' +
+          '<img src="' + t.src + '" alt="" referrerpolicy="no-referrer"' +
+          (t.filter ? ' style="filter:' + t.filter + '"' : '') + '>' +
+          '<span class="game-tile-name">' + esc(t.p.cn) + '</span>' +
+        '</button>';
+      }).join('') + '</div>' +
+      '<div class="game-hint">四只<b>不同</b>的宝可梦，只有一只是<b>官方闪光</b></div>';
+    G.lock = false;
+    const btns = Array.prototype.slice.call(body.querySelectorAll('.game-tile'));
+    btns.forEach(function (b) {
+      b.addEventListener('click', function () { answerA(btns, Number(b.dataset.i), tiles); });
+    });
+    startCountdown(Q_SEC, function () { timeoutA(btns, tiles); });
+  }
+
+  function revealNames(btns) {
+    btns.forEach(function (b) { b.classList.add('reveal'); });
+  }
+
+  function timeoutA(btns, tiles) {
+    if (G.lock) return;
+    G.lock = true;
+    G.streak = 0;
+    const realIdx = tiles.findIndex(function (t) { return t.real; });
+    if (btns[realIdx]) btns[realIdx].classList.add('right');
+    revealNames(btns);
+    G.round++;
+    updateGameScore();
+    toast('超时了 —— 真闪已标出');
+    setTimeout(function () { nextA(); }, 1250);
+  }
+
+  function answerA(btns, idx, tiles) {
+    if (G.lock) return;
+    G.lock = true;
+    stopCountdown();
+    const realIdx = tiles.findIndex(function (t) { return t.real; });
+    const ok = idx === realIdx;
+    revealNames(btns);
+    if (ok) {
+      G.streak++;
+      G.score += 10 + Math.min(10, (G.streak - 1) * 2);
+      G.correct++;
+      if (btns[idx]) btns[idx].classList.add('right');
+      soundTap();
+      if (G.streak > (state.game.aMaxStreak || 0)) state.game.aMaxStreak = G.streak;
+      checkAchievements();
+    } else {
+      G.streak = 0;
+      if (btns[idx]) btns[idx].classList.add('wrong');
+      if (btns[realIdx]) btns[realIdx].classList.add('right');
+    }
+    G.round++;
+    updateGameScore();
+    setTimeout(function () { nextA(); }, ok ? 800 : 1350);
+  }
+
+  function endA() {
+    if (G.score > (state.game.aBest || 0)) state.game.aBest = G.score;
+    if (G.correct >= ROUNDS_A) state.game.aPerfect = true;
+    save();
+    checkAchievements();
+    renderGameEnd('找闪光', G.score + ' 分',
+      '答对 ' + G.correct + ' / ' + ROUNDS_A + '<br>历史最高 ' + (state.game.aBest || 0) + ' 分');
+  }
+
+  /* ---------- 属性问答 ---------- */
+  function nextC() {
+    if (G.round >= ROUNDS_C) { endC(); return; }
+    updateGameScore();
+    let guard = 0;
+    let p, weak;
+    do {
+      p = TARGETS[rnd(TARGETS.length)];
+      weak = TYPES.filter(function (t) { return typeEff(t, p.t) >= 2; });
+      guard++;
+    } while (!weak.length && guard < 20);
+    if (!weak.length) { G.round++; nextC(); return; }
+
+    const ans = weak[rnd(weak.length)];
+    const others = TYPES.filter(function (t) { return t !== ans && typeEff(t, p.t) <= 1; });
+    const opts = shuffle([ans].concat(shuffle(others).slice(0, 3)));
+    renderC(p, opts, ans);
+  }
+
+  function renderC(p, opts, ans) {
+    const body = $('gameBody');
+    body.innerHTML =
+      '<div class="game-ask">' +
+        '<img src="' + iconUrl(p.id) + '" alt="" referrerpolicy="no-referrer">' +
+        '<div class="nm">' + esc(p.cn) + '<span class="ty" style="font-size:11px;color:var(--muted);margin-left:6px">' + esc(p.t.join('/')) + '</span></div>' +
+        '<div class="qt">哪个属性打它效果绝佳（×2 以上）？</div>' +
+      '</div>' +
+      '<div class="game-opts">' + opts.map(function (t) {
+        return '<button class="game-opt" data-t="' + esc(t) + '">' + esc(t) + '</button>';
+      }).join('') + '</div>';
+    G.lock = false;
+    const btns = Array.prototype.slice.call(body.querySelectorAll('.game-opt'));
+    btns.forEach(function (b) {
+      b.addEventListener('click', function () { answerC(btns, b, ans); });
+    });
+    startCountdown(Q_SEC, function () { timeoutC(btns, ans); });
+  }
+
+  function timeoutC(btns, ans) {
+    if (G.lock) return;
+    G.lock = true;
+    btns.forEach(function (b) { if (b.dataset.t === ans) b.classList.add('right'); });
+    G.round++;
+    updateGameScore();
+    toast('超时了 —— 正确答案已标出');
+    setTimeout(function () { nextC(); }, 1150);
+  }
+
+  function answerC(btns, btn, ans) {
+    if (G.lock) return;
+    G.lock = true;
+    stopCountdown();
+    const ok = btn.dataset.t === ans;
+    if (ok) {
+      G.correct++;
+      btn.classList.add('right');
+      soundTap();
+    } else {
+      btn.classList.add('wrong');
+      btns.forEach(function (b) { if (b.dataset.t === ans) b.classList.add('right'); });
+    }
+    G.round++;
+    updateGameScore();
+    setTimeout(function () { nextC(); }, ok ? 700 : 1100);
+  }
+
+  function endC() {
+    state.game.cCorrect = (state.game.cCorrect || 0) + G.correct;
+    if (G.correct >= ROUNDS_C) state.game.cPerfect = true;
+    save();
+    checkAchievements();
+    renderGameEnd('属性问答', G.correct + ' / ' + ROUNDS_C,
+      '累计答对 ' + state.game.cCorrect + ' 题');
+  }
+
+  function renderGameEnd(title, big, sub) {
+    stopCountdown();
+    G.mode = '';
+    $('gameScore').textContent = '';
+    $('gameBody').innerHTML =
+      '<div class="game-result">' +
+        '<div class="big">' + esc(big) + '</div>' +
+        '<div class="sub">' + esc(title) + ' 结束<br>' + sub + '</div>' +
+      '</div>' +
+      '<div class="btn-row" style="margin-top:16px;">' +
+        '<button id="gameAgain">再来一局</button>' +
+        '<button id="gameQuit">关闭</button>' +
+      '</div>';
+    $('gameAgain').addEventListener('click', function () {
+      openGame(title === '找闪光' ? 'a' : 'c');
+    });
+    $('gameQuit').addEventListener('click', closeGame);
+  }
+
+  function renderGameStats() {
+    const gm = state.game || {};
+    if ($('gmABest')) $('gmABest').textContent = gm.aBest || 0;
+    if ($('gmAStreak')) $('gmAStreak').textContent = gm.aMaxStreak || 0;
+    if ($('gmCBest')) $('gmCBest').textContent = gm.cCorrect || 0;
+    if ($('gmPlays')) $('gmPlays').textContent = gm.plays || 0;
+    if ($('gameBest')) $('gameBest').textContent = gm.aBest ? '最高 ' + gm.aBest + ' 分' : '';
+  }
+
+  /* ============================================================
      事件绑定
      ============================================================ */
   function bindEvents() {
@@ -2997,6 +3566,14 @@
     $('cloudBannerClose').addEventListener('click', function () {
       localStorage.setItem('dynamax_cloud_banner_off', '1');
       maybeShowCloudBanner();
+    });
+
+    // 小游戏
+    $('gameABtn').addEventListener('click', function () { openGame('a'); });
+    $('gameCBtn').addEventListener('click', function () { openGame('c'); });
+    $('gameClose').addEventListener('click', closeGame);
+    $('gameOverlay').addEventListener('click', function (e) {
+      if (e.target === $('gameOverlay')) closeGame();
     });
 
     // 计数按钮：点击 + 长按
@@ -3104,6 +3681,11 @@
         return;
       }
 
+      if ($('gameOverlay').classList.contains('show')) {
+        if (e.key === 'Escape') { e.preventDefault(); closeGame(); }
+        return;
+      }
+
       if (e.key === 'Tab') {
         // 允许默认 tab，但这里不拦截，让浏览器焦点
         return;
@@ -3174,6 +3756,7 @@
     bindEvents();
     startTimers();
     renderCloud();
+    checkAchievements();
 
     // 预加载图标（延迟，避免首次打开卡顿）
     setTimeout(preloadIcons, 800);
