@@ -6,8 +6,8 @@
  * 改版时把 CACHE 版本号 +1 即可让旧缓存自动清理。
  */
 
-const CACHE = 'dynamax-counter-v5';
-const IMG_CACHE = 'dynamax-counter-img-v5';
+const CACHE = 'dynamax-counter-v15';
+const IMG_CACHE = 'dynamax-counter-img-v15';
 
 /* 预缓存清单：存在才缓存，缺文件也不会导致安装失败 */
 const CORE = [
